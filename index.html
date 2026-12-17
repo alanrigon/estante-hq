@@ -166,16 +166,43 @@ async function importGitHub({repository,token,folder}){
   const tree=await github(root+"/git/trees/"+encodeURIComponent(detail.default_branch)+"?recursive=1");
   if(tree.truncated)throw Error("O repositório contém arquivos demais. Divida a biblioteca em repositórios menores.");
   const prefix=folder.trim().replace(/^\/+|\/+$/g,"");
-  const books=tree.tree.filter(x=>x.type==="blob"&&isArchive(x.path)&&(!prefix||x.path.startsWith(prefix+"/"))).sort((a,b)=>a.path.localeCompare(b.path,"pt-BR",{numeric:true}));
+  const files=tree.tree.filter(x=>x.type==="blob"&&(!prefix||x.path.startsWith(prefix+"/")));
+  const byPath=new Map(files.map(x=>[x.path,x]));
+  const direct=files.filter(x=>isArchive(x.path));
+  const manifestSuffix=".hqparts/manifest.json";
+  const divided=files.filter(x=>x.path.endsWith(manifestSuffix)&&isArchive(x.path.slice(0,-manifestSuffix.length))).map(x=>({...x,manifest:true,bookPath:x.path.slice(0,-manifestSuffix.length)})).filter(x=>!byPath.has(x.bookPath));
+  const books=[...direct,...divided].sort((a,b)=>(a.bookPath||a.path).localeCompare(b.bookPath||b.path,"pt-BR",{numeric:true}));
+  function rawPath(path){return root+"/contents/"+path.split("/").map(encodeURIComponent).join("/")+"?ref="+encodeURIComponent(detail.default_branch)}
+  async function blobHash(blob){const header=new TextEncoder().encode("blob "+blob.size+"\0");const data=new Uint8Array(header.length+blob.size);data.set(header);data.set(new Uint8Array(await blob.arrayBuffer()),header.length);return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1",data)),b=>b.toString(16).padStart(2,"0")).join("")}
+  async function loadDivided(x,name){
+    const m=JSON.parse(await (await github(rawPath(x.path),true)).text());
+    if(m.version!==1||m.filename!==name||!Array.isArray(m.parts)||!m.parts.length||m.parts.length>40||!Number.isSafeInteger(m.size)||m.size<=0||m.size>250*1024*1024||!(/^[a-f0-9]{40}$/i.test(m.sha)))throw Error("Índice de partes inválido.");
+    const base=x.path.slice(0,-"manifest.json".length), chunks=[];
+    let total=0;
+    for(let i=0;i<m.parts.length;i++){
+      const p=m.parts[i];
+      if(p.name!=="parte-"+String(i+1).padStart(3,"0")+".bin"||!Number.isSafeInteger(p.size)||p.size<=0||p.size>20*1024*1024||!(/^[a-f0-9]{40}$/i.test(p.sha)))throw Error("Parte inválida.");
+      const actual=byPath.get(base+p.name);if(!actual||actual.sha!==p.sha||actual.size!==p.size)throw Error("Partes incompletas ou alteradas no GitHub. Retome o envio.");
+      total+=p.size;if(total>m.size)throw Error("Tamanho inválido.");
+    }
+    if(total!==m.size)throw Error("Tamanho das partes inválido.");
+    for(const p of m.parts){
+      const chunk=await github(rawPath(base+p.name),true);
+      if(chunk.size!==p.size||await blobHash(chunk)!==p.sha)throw Error("Falha na integridade da parte "+p.name+".");
+      chunks.push(chunk);
+    }
+    const blob=new Blob(chunks);if(await blobHash(blob)!==m.sha)throw Error("Falha na integridade do quadrinho.");
+    return blob;
+  }
   let result={added:0,updated:0,unknown:0,errors:[],found:books.length,skipped:0};
   if(books.length&&navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
   for(let i=0;i<books.length;i++){
-    let x=books[i],name=x.path.split("/").pop(),remote=repo+"/"+x.path+"@"+x.sha;
+    let x=books[i],name=(x.bookPath||x.path).split("/").pop(),remote=repo+"/"+x.path+"@"+x.sha;
     importUpdate(i,books.length,name);
     if(Object.values(dbState.books).some(b=>b.remotePath===remote)){result.skipped++;continue}
     try{
       if(x.size>100*1024*1024)throw Error("Acima do limite de 100 MB da API GitHub.");
-      const blob=await github(root+"/contents/"+x.path.split("/").map(encodeURIComponent).join("/")+"?ref="+encodeURIComponent(detail.default_branch),true);
+      const blob=x.manifest?await loadDivided(x,name):await github(rawPath(x.path),true);
       let r=await importOne(new File([blob],name),remote);result[r.updated?"updated":"added"]++;if(r.unknown)result.unknown++;
     }catch(e){result.errors.push(name+": "+e.message)}
     importUpdate(i+1,books.length,name);
@@ -298,7 +325,7 @@ $("folderAdd").onclick=()=>selectFiles(true);
 $("fileAdd").onclick=()=>selectFiles(false);
 $("pathAdd").onclick=()=>{modal("Como importar",'<p class="modal-text">Clique em Importar pasta ou Arquivos. Selecione os CBR/CBZ do seu computador. As páginas serão extraídas e salvas no armazenamento deste navegador. Pode ler sem precisar selecionar novamente, desde que os dados do site sejam mantidos.</p><div class="modal-buttons"><button class="primary" id="hintImport">Importar pasta</button></div>');$("hintImport").onclick=()=>{closeModal();selectFiles(true)}};
 $("githubAdd").onclick=()=>{
-  modal("Biblioteca privada no GitHub",'<p class="modal-text">Primeira vez? <a href="enviar.html">Enviar meus ZIPs ao GitHub</a>. Se os quadrinhos já estão no repositório privado, sincronize abaixo com seu token de leitura (Contents: Read-only). O token não é salvo.</p><label class="modal-text">Repositório<input class="modal-field" id="ghRepo" value="alanrigon/minhas-hqs"></label><label class="modal-text">Pasta (opcional)<input class="modal-field" id="ghFolder" value="quadrinhos"></label><label class="modal-text">Token de leitura<input type="password" autocomplete="off" spellcheck="false" class="modal-field" id="ghToken" placeholder="github_pat_…"></label><div class="modal-buttons"><button class="primary" id="ghImport">Sincronizar arquivos</button><a class="secondary" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Criar token</a></div>');
+  modal("Biblioteca privada no GitHub",'<p class="modal-text">Primeira vez? <a href="enviar.html?v=2">Enviar meus ZIPs ao GitHub</a>. Se os quadrinhos já estão no repositório privado, sincronize abaixo com seu token de leitura (Contents: Read-only). O token não é salvo.</p><label class="modal-text">Repositório<input class="modal-field" id="ghRepo" value="alanrigon/minhas-hqs"></label><label class="modal-text">Pasta (opcional)<input class="modal-field" id="ghFolder" value="quadrinhos"></label><label class="modal-text">Token de leitura<input type="password" autocomplete="off" spellcheck="false" class="modal-field" id="ghToken" placeholder="github_pat_…"></label><div class="modal-buttons"><button class="primary" id="ghImport">Sincronizar arquivos</button><a class="secondary" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Criar token</a></div>');
   $("ghImport").onclick=()=>{let remote={repository:$("ghRepo").value,folder:$("ghFolder").value,token:$("ghToken").value};$("ghToken").value="";importBooks({remote})}
 };
 $("backup").onclick=()=>{let blob=new Blob([JSON.stringify({version:1,progress:state.progress,last:state.last},null,2)],{type:"application/json"});let url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="estante-hq-progresso.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast("Backup do progresso gerado.")};
