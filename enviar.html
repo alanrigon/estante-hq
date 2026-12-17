@@ -3,15 +3,15 @@
 <style>
 :root{color-scheme:dark;--bg:#0c1019;--panel:#151c28;--line:#2b3544;--text:#f6f7fa;--muted:#aab4c5;--green:#78dbb3;--accent:#ffcb73}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 25% 0,#1d2a3d 0,transparent 50%),var(--bg);color:var(--text);font:15px/1.6 system-ui,sans-serif}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}header{padding:18px max(24px,calc((100vw - 1040px)/2));border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:24px}header strong{font-size:18px;letter-spacing:.03em}main{max-width:840px;margin:40px auto;padding:0 24px 60px}h1{font-size:clamp(30px,5vw,43px);letter-spacing:-.04em;line-height:1.1;margin:12px 0}h2{font-size:19px;margin:0 0 10px}p{margin:8px 0;color:var(--muted)}.tag{color:var(--green);font-size:13px;font-weight:650}.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;margin:18px 0}.repo{font:14px ui-monospace,monospace;color:var(--green);word-break:break-all}label{display:block;font-weight:600;margin:12px 0 6px}input[type=password]{width:100%;padding:13px 15px;background:#0c111a;border:1px solid var(--line);color:var(--text);font:inherit;border-radius:9px}input[type=file]{width:100%;padding:14px;border:1px dashed #54637a;border-radius:9px;color:var(--muted);background:#0e141e}input::file-selector-button,button,.btn{border:0;border-radius:9px;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer;color:#111823;background:var(--accent)}input::file-selector-button{margin-right:12px}button:disabled{opacity:.4;cursor:not-allowed}.subtle{background:#202b3b;color:var(--text);border:1px solid var(--line)}.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.actions{margin-top:18px}details{margin-top:12px;color:var(--muted)}summary{cursor:pointer;color:var(--accent)}ol{margin:10px 0;padding-left:22px}progress{width:100%;height:12px;accent-color:var(--green);margin:10px 0}.log{max-height:260px;overflow:auto;padding:12px;background:#0c111a;border:1px solid var(--line);border-radius:9px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.good{color:var(--green)}.bad{color:#ffac99}.small{font-size:13px}.count{font-weight:700;font-size:18px}#fileList{overflow-wrap:anywhere;white-space:pre-wrap;color:var(--muted);font-size:13px}#doneLink[hidden]{display:none}@media(max-width:540px){main{margin-top:26px;padding:0 16px 35px}.box{padding:18px}header{padding:15px 16px}.actions button,.actions a{width:100%;text-align:center}}
 </style></head><body>
-<header><strong>ESTANTE HQ</strong><a href="./">Voltar ao leitor</a></header>
+<header><strong>ESTANTE HQ</strong><a href="./?v=2">Voltar ao leitor</a></header>
 <main>
-<span class="tag">🔒 Biblioteca privada</span><h1>Enviar minha coleção</h1><p>Selecione os ZIPs que você baixou. A página separa e envia seus quadrinhos individualmente ao GitHub.</p>
+<span class="tag">🔒 Biblioteca privada</span><h1>Enviar minha coleção</h1><p>Selecione os ZIPs que você baixou. A página envia seus quadrinhos ao GitHub e divide os arquivos maiores automaticamente, sem alterar os originais.</p>
 <section class="box"><h2>1. Escolha os arquivos</h2><input type="file" id="files" accept=".zip,.cbr,.cbz" multiple aria-label="Selecionar arquivos ZIP, CBR ou CBZ"><p>Você pode selecionar os seis ZIPs de uma vez. Não precisa extrair.</p><pre id="fileList"></pre></section>
 <section class="box"><h2>2. Autorize o envio privado</h2><div class="repo">alanrigon/minhas-hqs</div><p>Os arquivos serão enviados somente a este repositório se ele estiver privado.</p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Criar autorização no GitHub ↗</a>
 <details open><summary>Como configurar o token</summary><ol><li>Em <b>Token name</b>, escreva <b>Estante HQ</b>.</li><li>Em <b>Repository access</b>, marque <b>Only select repositories</b> e escolha <b>minhas-hqs</b>.</li><li>Em <b>Permissions → Repository permissions</b>, coloque <b>Contents: Read and write</b>.</li><li>Clique em <b>Generate token</b>, copie e cole abaixo.</li></ol></details>
 <label for="token">Token de acesso</label><input id="token" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="github_pat_…"><p class="small">O token não é salvo. É enviado somente à API oficial do GitHub, durante esta operação. Não compartilhe seu token no chat.</p>
 <div class="row actions"><button id="start" disabled>Enviar ao GitHub</button><button id="stop" class="subtle" disabled>Pausar após o arquivo atual</button></div></section>
-<section class="box" aria-live="polite"><h2>3. Acompanhe o envio</h2><div id="status">Aguardando arquivos e autorização.</div><progress id="progress" value="0" max="1"></progress><div id="count" class="count">0 quadrinhos enviados</div><p class="small">Pode demorar, dependendo da sua internet. Se interromper, selecione novamente os mesmos arquivos: os quadrinhos já existentes e idênticos serão ignorados.</p><div class="log" id="log">Nenhuma atividade.</div><div class="actions"><a id="doneLink" class="btn" href="./" hidden>Ir para o leitor</a></div></section>
+<section class="box" aria-live="polite"><h2>3. Acompanhe o envio</h2><div id="status">Aguardando arquivos e autorização.</div><progress id="progress" value="0" max="1"></progress><div id="count" class="count">0 quadrinhos enviados</div><p class="small">Pode demorar, dependendo da sua internet. Se interromper, selecione novamente os mesmos arquivos: os quadrinhos já existentes e idênticos serão ignorados.</p><div class="log" id="log">Nenhuma atividade.</div><div class="actions"><a id="doneLink" class="btn" href="./?v=2" hidden>Ir para o leitor</a></div></section>
 <p class="small">O envio não torna os quadrinhos públicos. O leitor fica separado dos arquivos privados. Ao terminar, remova a autorização de escrita se não precisar mais dela e use um token somente de leitura para sincronizar.</p>
 </main>
 <script>/*!
@@ -30,7 +30,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 <script>
 "use strict";
 const $=id=>document.getElementById(id), repo="alanrigon/minhas-hqs", base="https://api.github.com/repos/"+repo;
-const maxBytes=100*1024*1024;
+const maxBytes=250*1024*1024, directLimit=30*1024*1024, partSize=20*1024*1024;
 let running=false, pause=false, sent=0, skipped=0, conflicts=0, completed=0, total=0;
 const format=n=>n.toLocaleString("pt-BR");
 function report(s,cls=""){const el=document.createElement("div");el.textContent=s;if(cls)el.className=cls;if($("log").textContent==="Nenhuma atividade.")$("log").textContent="";$("log").appendChild(el);$("log").scrollTop=$("log").scrollHeight}
@@ -44,13 +44,57 @@ function pathFor(name){const filename=name.split(/[\\/]/).pop();if(!filename||!/
 function encodePath(p){return p.split("/").map(encodeURIComponent).join("/")}
 async function gitSha(blob){const head=new TextEncoder().encode("blob "+blob.size+"\0");const bytes=new Uint8Array(head.length+blob.size);bytes.set(head);bytes.set(new Uint8Array(await blob.arrayBuffer()),head.length);const hash=await crypto.subtle.digest("SHA-1",bytes);return Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,"0")).join("")}
 function asBase64(blob){return new Promise((res,rej)=>{const reader=new FileReader();reader.onload=()=>res(String(reader.result).split(",")[1]);reader.onerror=()=>rej(new Error("Não foi possível ler o arquivo."));reader.readAsDataURL(blob)})}
-async function api(token,sub="",method="GET",body){let r;try{r=await fetch(base+sub,{method,headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json","Content-Type":"application/json","X-GitHub-Api-Version":"2022-11-28"},redirect:"error",referrerPolicy:"no-referrer",cache:"no-store",...(body?{body:JSON.stringify(body)}:{})})}catch{throw new Error("Falha de rede. Verifique sua conexão e tente novamente.")}if(!r.ok){const limit=r.status===429||r.headers.get("retry-after")||r.headers.get("x-ratelimit-remaining")==="0";if(limit)throw new Error("O GitHub pediu uma pausa por limite de envio. Espere e retome mais tarde.");if(r.status===401||r.status===403||r.status===404)throw new Error("Acesso não autorizado (HTTP "+r.status+"). Confira o token e as permissões do repositório.");if(r.status===409||r.status===422)throw new Error("O GitHub rejeitou o arquivo (HTTP "+r.status+"). Retome para conferir o que já foi enviado.");throw new Error("Erro do GitHub (HTTP "+r.status+"). Retome o envio mais tarde.")}return await r.json()}
+async function api(token,sub="",method="GET",body){let r;try{r=await fetch(base+sub,{method,headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json","Content-Type":"application/json","X-GitHub-Api-Version":"2022-11-28"},redirect:"error",referrerPolicy:"no-referrer",cache:"no-store",...(body?{body:JSON.stringify(body)}:{})})}catch{throw new Error("Falha de rede. Verifique sua conexão e tente novamente.")}if(!r.ok){const limit=r.status===429||r.headers.get("retry-after")||r.headers.get("x-ratelimit-remaining")==="0";if(limit)throw new Error("O GitHub pediu uma pausa por limite de envio. Espere e retome mais tarde.");if(r.status===401||r.status===403||r.status===404)throw new Error("Acesso não autorizado (HTTP "+r.status+"). Confira o token e as permissões do repositório.");if([409,413,422].includes(r.status)){let detail="";try{const d=await r.json();detail=String(d.message||"").split(token).join("[oculto]").slice(0,250)}catch{}const e=new Error("GitHub rejeitou o arquivo (HTTP "+r.status+")"+(detail?": "+detail:".")+" Retome para conferir o que já foi enviado.");e.code=r.status;throw e}throw new Error("Erro do GitHub (HTTP "+r.status+"). Retome o envio mais tarde.")}return await r.json()}
+async function putBlob(token,branch,known,path,blob,label){
+  const sha=await gitSha(blob),old=known.get(path);
+  if(old){if(old.size===blob.size&&old.sha===sha)return false;throw new Error("Conflito no GitHub: "+label+". A versão existente foi preservada.")}
+  const content=await asBase64(blob);
+  const r=await api(token,"/contents/"+encodePath(path),"PUT",{message:"Adicionar "+label,content,branch});
+  if(r.content?.sha!==sha)throw new Error("O GitHub não confirmou o conteúdo de "+label+". Retome para verificar.");
+  known.set(path,{sha,size:blob.size});return true
+}
+async function sendParts(token,branch,known,path,name,blob,sha){
+  const folder=path+".hqparts/", manifestPath=folder+"manifest.json";
+  const parts=[], n=Math.ceil(blob.size/partSize);
+  for(let i=0;i<n;i++){
+    const part=blob.slice(i*partSize,(i+1)*partSize),partName="parte-"+String(i+1).padStart(3,"0")+".bin";
+    parts.push({name:partName,size:part.size,sha:await gitSha(part)});
+  }
+  const manifest=new Blob([JSON.stringify({version:1,filename:name,size:blob.size,sha,parts})],{type:"application/json"});
+  if(known.has(manifestPath)){
+    if(await gitSha(manifest)===known.get(manifestPath).sha&&parts.every(p=>known.get(folder+p.name)?.sha===p.sha&&known.get(folder+p.name)?.size===p.size)){
+      skipped++;report("Já enviado: "+name+" (em partes)","good");return;
+    }
+    throw new Error("Conflito nas partes de "+name+". A versão existente foi preservada.")
+  }
+  for(let i=0;i<n;i++){
+    const p=parts[i],part=blob.slice(i*partSize,(i+1)*partSize);
+    $("status").textContent="Enviando "+name+" — parte "+(i+1)+" de "+n+"…";
+    await putBlob(token,branch,known,folder+p.name,part,name+" (parte "+(i+1)+"/"+n+")");
+  }
+  await putBlob(token,branch,known,manifestPath,manifest,name+" (índice)");
+  sent++;report("Enviado: "+name+" ("+n+" partes reunidas pelo leitor)","good");
+}
 async function sendOne(token,branch,known,name,blob){
-  const path=pathFor(name);$("status").textContent="Verificando "+name+"…";if(blob.size>maxBytes){conflicts++;report("Acima de 100 MiB: "+name,"bad");return}
-  let old=known.get(path);if(old){if(old.size===blob.size&&old.sha===await gitSha(blob)){skipped++;report("Já enviado: "+name,"good")}else{conflicts++;report("Conflito: "+name+" — a versão que já está no GitHub foi preservada.","bad")}return}
-  $("status").textContent="Enviando "+name+"…";const content=await asBase64(blob);const r=await api(token,"/contents/"+encodePath(path),"PUT",{message:"Adicionar "+name,content,branch});
-  if(!r.content?.sha)throw new Error("O GitHub não confirmou o arquivo. Retome para verificar.");
-  known.set(path,{sha:r.content.sha,size:blob.size});sent++;report("Enviado: "+name,"good");
+  const path=pathFor(name);$("status").textContent="Verificando "+name+"…";if(blob.size>maxBytes){conflicts++;report("Acima de 250 MiB: "+name,"bad");return}
+  const sha=await gitSha(blob),old=known.get(path);
+  if(old){if(old.size===blob.size&&old.sha===sha){skipped++;report("Já enviado: "+name,"good")}else{conflicts++;report("Conflito: "+name+" — a versão que já está no GitHub foi preservada.","bad")}return}
+  if(blob.size>directLimit||known.has(path+".hqparts/manifest.json")||known.has(path+".hqparts/parte-001.bin")){
+    await sendParts(token,branch,known,path,name,blob,sha);return;
+  }
+  $("status").textContent="Enviando "+name+"…";
+  try{
+    if(await putBlob(token,branch,known,path,blob,name)){sent++;report("Enviado: "+name,"good")}
+  }catch(e){
+    if(![413,422].includes(e.code)||blob.size<=partSize)throw e;
+    // A resposta pode ter falhado após um commit. Atualiza a árvore antes de dividir.
+    const tree=await api(token,"/git/trees/"+encodeURIComponent(branch)+"?recursive=1");
+    if(tree.truncated||!Array.isArray(tree.tree))throw e;
+    for(const x of tree.tree)if(x.type==="blob")known.set(x.path,x);
+    const current=known.get(path);if(current){if(current.sha===sha&&current.size===blob.size){skipped++;report("Já enviado: "+name,"good");return}throw e}
+    report("Enviando em partes: "+name);
+    await sendParts(token,branch,known,path,name,blob,sha)
+  }
 }
 async function handleFile(token,branch,known,file){
   if(/\.zip$/i.test(file.name)){
